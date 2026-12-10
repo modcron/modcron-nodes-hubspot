@@ -5,6 +5,7 @@ import com.modcron.kit.testing.FakeService;
 import com.modcron.kit.testing.FakeService.Answer;
 import com.modcron.kit.testing.SmallServer;
 import com.modcron.node.Field;
+import com.modcron.node.MemoryEstimate;
 import com.modcron.node.Message;
 import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
@@ -29,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  *       them, a page of 100 at a time);
  *   <li>HubSpot Search at its largest record count (10,000) over the same records: more than a node
  *       holds, so it must be refused in words, not cut and not an exit;
- *   <li>HubSpot Search over 1,500 such records (2.4 MB): within what it holds, so it must give them
+ *   <li>HubSpot Search over {@link #MEDIUM} such records (about 1 MB of text, which {@link MemoryEstimate#jsonText} reserves 12 times over): within what it holds, so it must give them
  *       all, or, when the big search holds most of the working memory at that moment, be refused in
  *       words for want of room; and the same search again once the big one is refused, which must give
  *       them all.
@@ -40,12 +41,22 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class TwoAtTheLimit {
   static final int BIG = 10_000;
-  static final int MEDIUM = 1_500;
   static final Instant T0 = Instant.parse("2026-12-08T10:00:00Z");
   static final String FILLER = "x".repeat(1_600);
+  /** What a node reserves for one result it holds as parsed JSON, besides another at its limit: about 1 MB of text at 12 times. */
+  static final long RESULT_RESERVE = 12_000_000;
   static final JsonMapper JSON = JsonMapper.builder().build();
 
+  /** The records that fit: what {@link MemoryEstimate#jsonText} reserves for them stays within {@link #RESULT_RESERVE}. */
+  static final int MEDIUM = (int) (RESULT_RESERVE / MemoryEstimate.jsonText(recordText().length() + 1));
+
   private TwoAtTheLimit() {}
+
+  private static String recordText() {
+    StringBuilder b = new StringBuilder();
+    record(b, 1);
+    return b.toString();
+  }
 
   /** Sends one Modcron message at start. */
   @NodeType(id = "hubspot-limit-once", name = "Once", category = "triggers")
