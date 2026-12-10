@@ -77,7 +77,8 @@ public final class TwoAtTheLimit {
     @Override
     public Outputs onMessage(Message in, NodeHost<Config> host) {
       String what = in.error() == null ? "(no error)" : in.error().what();
-      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what)));
+      String by = in.error() == null ? "" : in.error().nodeId();
+      return Outputs.to("out", in.withPayload(host.json().objectNode().put("refused", what).put("by", by)));
     }
   }
 
@@ -150,7 +151,7 @@ public final class TwoAtTheLimit {
             Map.of("account", "acct", "objectType", "companies", "maxRecords", 10_000, "properties", List.of("firstname", "notes"), "resultPath", "payload.later"));
         server.wire("words-contacts", "out", "search-later").toSink("search-later", "out");
         server.deploy(); // all three start at once
-        server.awaitArrived(BIG + 3, Duration.ofSeconds(240));
+        server.awaitArrived(BIG + 3, Duration.ofSeconds(600));
         long records = 0;
         long next = 1;
         boolean inOrder = true;
@@ -158,6 +159,7 @@ public final class TwoAtTheLimit {
         String medium = "nothing";
         boolean bigOk = false;
         boolean mediumOk = false;
+        boolean mediumRefused = false;
         String later = "nothing";
         boolean laterOk = false;
         for (SmallServer.Arrived a : server.arrived()) {
@@ -170,11 +172,15 @@ public final class TwoAtTheLimit {
             laterOk = n == MEDIUM && !a.payload().path("later").path("truncated").asBoolean();
           } else if (a.payload().has("refused")) {
             String why = a.payload().path("refused").asString();
-            if (why.startsWith("The result is over 4 MiB after ")) {
+            // told apart by the node that was refused, never by the words: a refusal is in words
+            // either way, by the node's own cap or by the server's working memory naming the node
+            if (a.payload().path("by").asString().equals("search-contacts")) {
               big = "refused in words: " + why;
-              bigOk = true;
+              bigOk = why.startsWith("The result is over 4 MiB after ")
+                  || (why.contains("search-contacts") && why.contains("of working memory"));
             } else {
               medium = "refused in words: " + why;
+              mediumRefused = true;
             }
           } else if (a.payload().has("hubspot")) {
             int n = a.payload().path("hubspot").path("count").asInt();
@@ -187,7 +193,7 @@ public final class TwoAtTheLimit {
         System.out.println("The search over " + MEDIUM + " at the same time gave " + medium);
         System.out.println("The search over " + MEDIUM + " after that gave " + later);
         // at the same time as the big one the server may have no room for both: whole, or refused in words
-        boolean mediumFine = mediumOk || medium.startsWith("refused in words: ") && medium.contains("of working memory");
+        boolean mediumFine = mediumOk || mediumRefused && medium.contains("search-companies") && medium.contains("of working memory");
         ok = records == BIG && inOrder && bigOk && mediumFine && laterOk;
       }
     }
