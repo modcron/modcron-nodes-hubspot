@@ -30,7 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
  *       them, a page of 100 at a time);
  *   <li>HubSpot Search at its largest record count (10,000) over the same records: more than a node
  *       holds, so it must be refused in words, not cut and not an exit;
- *   <li>HubSpot Search over {@link #MEDIUM} such records (about 1 MB of text, which {@link MemoryEstimate#jsonText} reserves 12 times over): within what it holds, so it must give them
+ *   <li>HubSpot Search over {@link #MEDIUM} such records (about 0.7 MB of text, which {@link MemoryEstimate#jsonText} reserves 12 times over): within what it holds, so it must give them
  *       all, or, when the big search holds most of the working memory at that moment, be refused in
  *       words for want of room; and the same search again once the big one is refused, which must give
  *       them all.
@@ -43,8 +43,8 @@ public final class TwoAtTheLimit {
   static final int BIG = 10_000;
   static final Instant T0 = Instant.parse("2026-12-08T10:00:00Z");
   static final String FILLER = "x".repeat(1_600);
-  /** What a node reserves for one result it holds as parsed JSON, besides another at its limit: about 1 MB of text at 12 times. */
-  static final long RESULT_RESERVE = 12_000_000;
+  /** What a node reserves for one result it holds as parsed JSON, besides another at its limit: about 0.7 MB of text at 12 times, beside HubSpot In's 4 MiB. */
+  static final long RESULT_RESERVE = 8_000_000;
   static final JsonMapper JSON = JsonMapper.builder().build();
 
   /** The records that fit: what {@link MemoryEstimate#jsonText} reserves for them stays within {@link #RESULT_RESERVE}. */
@@ -150,6 +150,8 @@ public final class TwoAtTheLimit {
             "hubspot-search",
             Map.of("account", "acct", "objectType", "companies", "maxRecords", 10_000, "properties", List.of("firstname", "notes"), "resultPath", "payload.later"));
         server.wire("words-contacts", "out", "search-later").toSink("search-later", "out");
+        server.node("words-later", "hubspot-limit-words", Map.of());
+        server.wire("search-later", "error", "words-later").toSink("words-later", "out");
         server.deploy(); // all three start at once
         server.awaitArrived(BIG + 3, Duration.ofSeconds(600));
         long records = 0;
@@ -174,7 +176,9 @@ public final class TwoAtTheLimit {
             String why = a.payload().path("refused").asString();
             // told apart by the node that was refused, never by the words: a refusal is in words
             // either way, by the node's own cap or by the server's working memory naming the node
-            if (a.payload().path("by").asString().equals("search-contacts")) {
+            if (a.payload().path("by").asString().equals("search-later")) {
+              later = "refused in words: " + why; // the search after the big one must be given whole
+            } else if (a.payload().path("by").asString().equals("search-contacts")) {
               big = "refused in words: " + why;
               bigOk = why.startsWith("The result is over 4 MiB after ")
                   || (why.contains("search-contacts") && why.contains("of working memory"));

@@ -4,7 +4,9 @@ package com.modcron.nodes.hubspot;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
+import com.modcron.node.MemoryEstimate;
 import com.modcron.node.MemoryLease;
+import com.modcron.node.Overloaded;
 import com.modcron.node.Message;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
@@ -306,11 +308,39 @@ public class HubSpotSearch extends HubSpotNode<HubSpotSearch.Config> {
     boolean truncated = false;
     long chars = 0;
     String after = null;
+    int[] size = {HubSpotApi.PAGE};
     // The records are held in working memory while they are gathered: a lease grown by page.
     try (MemoryLease lease = host.memory().reserve(1024)) {
       while (true) {
+        if (!records.isEmpty()) {
+          // Records are already held: never wait for room to read more (two searches each holding records and waiting
+          // for the other's would stall for the whole time limit). Room for the next page is found at once, or fewer
+          // are asked for, or the search is refused in words saying how much it holds.
+          long perRecord = Math.max(1, chars / records.size());
+          while (true) {
+            long pageBytes = perRecord * size[0];
+            try (MemoryLease room = host.memory().reserve(MemoryEstimate.bytes(pageBytes) + MemoryEstimate.jsonText(pageBytes))) {
+              break; // given back at once: the read takes it, as the kit's reading of the page reserves
+            } catch (Overloaded busy) {
+              if (size[0] > 1) {
+                size[0] = Math.max(1, size[0] / 2);
+                continue;
+              }
+              throw new NodeError(
+                  "The search holds "
+                      + Support.count(records.size(), "record")
+                      + " ("
+                      + Support.mib(chars)
+                      + " of text) and the server has no working memory for the next page now ("
+                      + busy.getMessage()
+                      + "). Nothing was changed: ask for fewer records (Largest record count) or fewer properties (Properties),"
+                      + " or search again when other nodes have finished",
+                  busy);
+            }
+          }
+        }
         ObjectNode body = fixed.deepCopy();
-        body.put("limit", Math.min(HubSpotApi.PAGE, most - records.size()));
+        body.put("limit", Math.min(size[0], most - records.size()));
         if (after != null) {
           body.put("after", after);
         }
@@ -327,7 +357,7 @@ public class HubSpotSearch extends HubSpotNode<HubSpotSearch.Config> {
                   + " count), fewer properties (Properties), or narrower filters, and search for the rest"
                   + " in a second step");
         }
-        lease.grow(pageChars * 3);
+        lease.grow(MemoryEstimate.jsonText(pageChars)); // never waits while holding records: refused in words if there is no room now
         total = page.path("total").asLong(total);
         for (JsonNode r : page.path("results")) {
           if (records.size() < most) {
