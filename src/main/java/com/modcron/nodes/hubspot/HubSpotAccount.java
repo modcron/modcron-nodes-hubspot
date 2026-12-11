@@ -28,7 +28,7 @@ public record HubSpotAccount(
                 "The access token of a HubSpot private app (it starts with pat-). In HubSpot: Settings,"
                     + " Integrations, Private Apps, create an app, give it the scopes the nodes need"
                     + " (crm.objects.contacts.read and crm.objects.contacts.write, and so on for the"
-                    + " objects you use), then copy its token. Kept in the secrets store; never shown"
+                    + " objects you use), then copy its token. Kept in the server's encrypted secrets file; never shown"
                     + " again, never written to a log line, an error or a Modcron message. A new token is"
                     + " used from the next poll or Modcron message on, with no reset.")
         String token,

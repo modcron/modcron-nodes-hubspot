@@ -38,7 +38,7 @@ Under Services create a **HubSpot account** service and pick it in each node's *
 
 | Field | Meaning |
 |---|---|
-| Private app access token | `pat-…`. A secret field: kept in the secrets store, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset. |
+| Private app access token | `pat-…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset. |
 | API server | `https://api.hubapi.com` unless something stands in front of it |
 
 Each processing node checks the token with HubSpot's account details when it starts; a token HubSpot refuses (401) raises the node's alarm.
