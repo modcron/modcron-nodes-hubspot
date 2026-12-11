@@ -228,12 +228,25 @@ final class HubSpotApi implements AutoCloseable {
 
   /** One page of a search: {total, results, paging?}. Takes the account's turn first. A read-only POST. */
   JsonNode search(String type, ObjectNode body, Words.Doing doing) throws NodeError {
+    return search(type, body, doing, false);
+  }
+
+  /**
+   * As above; {@code holding}: the caller holds the records gathered so far, so the read never waits
+   * for working memory (refused at once as {@code Overloaded}).
+   */
+  JsonNode search(String type, ObjectNode body, Words.Doing doing, boolean holding)
+      throws NodeError {
     try {
       Gate.of(gateKey).pass(waits);
     } catch (InterruptedException stopped) {
       throw new NodeError("Stopped while waiting for the turn at HubSpot's limit of 5 searches a second");
     }
-    return call(KitRequest.post(objects(type) + "/search").readOnly().json(body), doing);
+    KitRequest r = KitRequest.post(objects(type) + "/search").readOnly().json(body);
+    if (holding) {
+      r.holding();
+    }
+    return call(r, doing);
   }
 
   // ---------------------------------------------------------------- writing
