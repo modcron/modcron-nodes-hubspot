@@ -126,7 +126,7 @@ public final class TwoAtTheLimit {
       fake.on("POST", "/crm/v3/objects/contacts/search", s -> page(s, BIG));
       fake.on("POST", "/crm/v3/objects/companies/search", s -> page(s, MEDIUM));
       try (SmallServer server = SmallServer.start(HubSpotIn.class, HubSpotSearch.class, HubSpotAccount.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new HubSpotAccount(FakeHubSpot.TOKEN, fake.base()));
         server.node(
                 "in",

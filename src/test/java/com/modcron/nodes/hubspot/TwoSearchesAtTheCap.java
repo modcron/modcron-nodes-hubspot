@@ -46,7 +46,7 @@ public final class TwoSearchesAtTheCap {
       fake.on("POST", "/crm/v3/objects/contacts/search", s -> TwoAtTheLimit.page(s, records));
       fake.on("POST", "/crm/v3/objects/companies/search", s -> TwoAtTheLimit.page(s, records));
       try (SmallServer server = SmallServer.start(HubSpotSearch.class, HubSpotAccount.class, TwoAtTheLimit.Once.class, TwoAtTheLimit.Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("acct", new HubSpotAccount(FakeHubSpot.TOKEN, fake.base()));
         for (String t : List.of("contacts", "companies")) {
           server.node("once-" + t, "hubspot-limit-once", Map.of());
