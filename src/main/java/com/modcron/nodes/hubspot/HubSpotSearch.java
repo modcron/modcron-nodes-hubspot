@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " asked for; sorted by one property. It follows HubSpot's pages up to the largest record"
             + " count (100 by default, at most 10,000, which is also all HubSpot gives to one search)."
             + " The result {records, count, total, truncated} is written to the result path; truncated is"
-            + " true only when HubSpot has more than the count. A result over about 4 MiB is refused in"
+            + " true only when HubSpot has more than the count. A result over about 4 MB is refused in"
             + " words, never cut. HubSpot answers 5 searches a second to an account: the node keeps to"
             + " it, and a 429 is waited out. HubSpot's search shows a record a few seconds after it was"
             + " made or changed. A read, so it also runs when simulated."
@@ -141,7 +141,7 @@ public class HubSpotSearch extends HubSpotNode<HubSpotSearch.Config> {
                   "The most records to return, 1 to 10,000 (HubSpot gives 100 a page and the node follows"
                       + " the pages; 10,000 is the most HubSpot gives to one search). If HubSpot has more, the"
                       + " result says truncated: true (only then; a whole result says false). The records are"
-                      + " held in the server's working memory: a result over about 4 MiB is refused in words"
+                      + " held in the server's working memory: a result over about 4 MB is refused in words"
                       + " (ask for fewer records or fewer properties), never cut.")
           Integer maxRecords,
       @Field(

@@ -69,7 +69,7 @@ public final class TwoSearchesAtTheCap {
             String why = p.path("refused").asString();
             System.out.println("refused in words: " + why);
             refused++;
-            fine &= why.contains("working memory") || why.startsWith("The result is over 4 MiB after ");
+            fine &= why.contains("working memory") || why.startsWith("The result is over 4 MB after ");
           } else if (p.has("hubspot")) {
             int n = p.path("hubspot").path("count").asInt();
             System.out.println("gave " + n + " records");

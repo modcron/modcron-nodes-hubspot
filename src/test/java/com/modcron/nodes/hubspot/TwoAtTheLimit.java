@@ -180,7 +180,7 @@ public final class TwoAtTheLimit {
               later = "refused in words: " + why; // the search after the big one must be given whole
             } else if (a.payload().path("by").asString().equals("search-contacts")) {
               big = "refused in words: " + why;
-              bigOk = why.startsWith("The result is over 4 MiB after ")
+              bigOk = why.startsWith("The result is over 4 MB after ")
                   || (why.contains("search-contacts") && why.contains("of working memory"));
             } else {
               medium = "refused in words: " + why;
