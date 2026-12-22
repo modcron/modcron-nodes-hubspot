@@ -118,6 +118,15 @@ public final class TwoAtTheLimit {
     return Answer.json(b.append('}').toString());
   }
 
+  /**
+   * A refusal in words by the server's working memory, naming the node: either that no room is free
+   * now ("of working memory") or that the node's need is more than the server's working memory, given
+   * only alone ("more than this server's working memory").
+   */
+  static boolean refusedForRoom(String why, String node) {
+    return why.contains(node) && (why.contains("of working memory") || why.contains("more than this server's working memory"));
+  }
+
   public static void main(String[] args) throws Exception {
     System.out.println("Heap: " + (Runtime.getRuntime().maxMemory() >> 20) + " MB");
     boolean ok;
@@ -180,8 +189,7 @@ public final class TwoAtTheLimit {
               later = "refused in words: " + why; // the search after the big one must be given whole
             } else if (a.payload().path("by").asString().equals("search-contacts")) {
               big = "refused in words: " + why;
-              bigOk = why.startsWith("The result is over 4 MB after ")
-                  || (why.contains("search-contacts") && why.contains("of working memory"));
+              bigOk = why.startsWith("The result is over 4 MB after ") || refusedForRoom(why, "search-contacts");
             } else {
               medium = "refused in words: " + why;
               mediumRefused = true;
@@ -197,7 +205,7 @@ public final class TwoAtTheLimit {
         System.out.println("The search over " + MEDIUM + " at the same time gave " + medium);
         System.out.println("The search over " + MEDIUM + " after that gave " + later);
         // at the same time as the big one the server may have no room for both: whole, or refused in words
-        boolean mediumFine = mediumOk || mediumRefused && medium.contains("search-companies") && medium.contains("of working memory");
+        boolean mediumFine = mediumOk || mediumRefused && refusedForRoom(medium, "search-companies");
         ok = records == BIG && inOrder && bigOk && mediumFine && laterOk;
       }
     }

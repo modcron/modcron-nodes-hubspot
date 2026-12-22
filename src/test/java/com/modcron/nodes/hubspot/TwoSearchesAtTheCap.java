@@ -38,6 +38,8 @@ public final class TwoSearchesAtTheCap {
 
   public static void main(String[] args) throws Exception {
     boolean share = args.length > 0 && args[0].equals("share");
+    // "512": on a 512 MB server each search just under the cap is what the share holds alone: one at least is given whole
+    boolean at512 = args.length > 0 && args[0].equals("512");
     int records = share ? SHARE_RECORDS : CAP_RECORDS;
     System.out.println("Heap: " + (Runtime.getRuntime().maxMemory() >> 20) + " MB, records per search: " + records);
     boolean ok;
@@ -80,7 +82,7 @@ public final class TwoSearchesAtTheCap {
         System.out.println("given " + given + ", refused " + refused);
         // a search of the cap's size is 12 times that in working memory, more than the share: refused, never given;
         // the share holds one search of its own size, not two: at least one is given whole
-        ok = fine && given + refused == 2 && (share ? given >= 1 : given == 0);
+        ok = fine && given + refused == 2 && (share || at512 ? given >= 1 : given == 0);
       }
     }
     System.exit(ok ? 0 : 1);
