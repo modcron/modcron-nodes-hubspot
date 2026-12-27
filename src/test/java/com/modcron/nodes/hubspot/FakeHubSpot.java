@@ -636,7 +636,7 @@ final class FakeHubSpot implements AutoCloseable {
       if (r.archived || r.visibleAt != null && clock.isBefore(r.visibleAt)) {
         continue;
       }
-      if (matches(type, r, in)) {
+      if (matches(r, in)) {
         hits.add(r);
       }
     }
@@ -678,7 +678,7 @@ final class FakeHubSpot implements AutoCloseable {
     }
   }
 
-  private boolean matches(String type, Rec r, JsonNode in) {
+  private boolean matches(Rec r, JsonNode in) {
     JsonNode query = in.path("query");
     if (query.isString() && !query.asString().isBlank()) {
       String q = query.asString().toLowerCase();
