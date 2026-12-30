@@ -376,17 +376,79 @@ class HubSpotInTest {
   // ---------------------------------------------------------------- trouble, in words
 
   @Test
-  void aChangedTimePropertyThatIsNotThereIsSaidInWordsAndFailsTheTriggerAfterFivePolls() {
+  void aChangedTimePropertyThatIsNotThereIsAnAlarmFromTheFirstPollAndKeptTrying() {
     add("a");
     try (NodeHarness h = Rounds.started(in(Map.of("modifiedProperty", "badtime", "start", "every record first")))) {
-      for (int i = 0; i < 12; i++) {
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("badtime");
+      int asked = hub.searches().size();
+      for (int i = 0; i < 30; i++) {
         poll(h);
       }
+      assertThat(hub.searches().size()).isGreaterThan(asked + PollingTrigger.GIVE_UP_AFTER);
       assertThat(String.join("\n", h.log()))
           .contains("HubSpot answered 400 (VALIDATION_ERROR)")
           .contains("badtime")
-          .contains("failed 5 times in a row")
-          .contains("Polling has stopped");
+          .doesNotContain("Polling has stopped");
+    }
+  }
+
+  @Test
+  void aMissingScopeKeepsItTryingUntilItIsGiven() {
+    add("a");
+    hub.tick(1000);
+    try (NodeHarness h = Rounds.started(in(Map.of("properties", List.of("firstname"))))) {
+      hub.tick(1000);
+      add("b");
+      hub.denied.put("contacts/read", true);
+      for (int i = 0; i < 12; i++) {
+        poll(h);
+      }
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("403");
+      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+      hub.denied.clear();
+      for (int i = 0; i < 8 && h.alarm() != null; i++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("b");
+    }
+  }
+
+  @Test
+  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+    add("a");
+    String wrong = "pat-na1-WRONGWRONG-ffffffff-eeee-dddd-cccc-bbbbbbbbbbbb";
+    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts")).service("acct", new HubSpotAccount(wrong, hub.base())))) {
+      for (int i = 0; i < 12; i++) {
+        poll(h);
+      }
+      assertThat(hub.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
+      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+    }
+  }
+
+  /**
+   * The node's own errors that only a change of settings ends: unsorted, they would be taken for a
+   * service that answers "not now", and the alarm would not say that somebody has to act.
+   */
+  @Test
+  void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
+    var soft = new org.assertj.core.api.SoftAssertions();
+    asksForAChange(soft, "Choose a HubSpot account service", in(Map.of("account", "")));
+    asksForAChange(soft, "There is no HubSpot account service named", in(Map.of("account", "nobody")));
+    asksForAChange(soft, "has no private app access token", in(Map.of()).service("acct", new HubSpotAccount("", hub.base())));
+    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new HubSpotAccount("pat two words", hub.base())));
+    asksForAChange(soft, "The API server of the HubSpot account service", in(Map.of()).service("acct", new HubSpotAccount("pat-na1-x", "ftp://example.org")));
+    asksForAChange(soft, "Unknown object type", in(Map.of("objectType", "invoices")));
+    asksForAChange(soft, "There is no custom object", in(Map.of("objectType", "custom object")));
+    asksForAChange(soft, "is not the name of a custom object", in(Map.of("objectType", "custom object", "customObject", "not a name")));
+    soft.assertAll();
+  }
+
+  private static void asksForAChange(
+      org.assertj.core.api.SoftAssertions soft, String said, NodeHarness.Builder node) {
+    try (NodeHarness h = Rounds.started(node)) {
+      soft.assertThat(h.awaitAlarm().text()).as(said).contains("needs a change by an operator").contains(said);
     }
   }
 

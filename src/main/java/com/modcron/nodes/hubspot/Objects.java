@@ -35,13 +35,13 @@ final class Objects {
     String t = objectType == null || objectType.isBlank() ? CONTACTS : objectType.strip();
     if (!CUSTOM.equals(t)) {
       if (!TYPES.contains(t)) {
-        throw new NodeError("Unknown object type '" + Support.cut(t, 40) + "': one of " + String.join(", ", TYPES));
+        throw new Unusable("Unknown object type '" + Support.cut(t, 40) + "': one of " + String.join(", ", TYPES));
       }
       return t;
     }
     String name = Support.text(custom, in);
     if (name.isEmpty()) {
-      throw new NodeError(
+      throw new Unusable(
           "There is no custom object: name it (such as pets), or give its API name (p_pets) or its"
               + " object type id (2-12345678)");
     }
@@ -68,7 +68,7 @@ final class Objects {
     if (PLAIN_NAME.matcher(name).matches()) {
       return "p_" + name;
     }
-    throw new NodeError(
+    throw new Unusable(
         "'"
             + Support.cut(name, 60)
             + "' is not the name of a custom object: use its name (letters, digits and _, such as pets),"

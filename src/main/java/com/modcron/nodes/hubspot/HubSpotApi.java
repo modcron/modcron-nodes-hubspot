@@ -93,11 +93,11 @@ final class HubSpotApi implements AutoCloseable {
    */
   static HubSpotAccount settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
-      throw new NodeError("Choose a HubSpot account service");
+      throw new Unusable("Choose a HubSpot account service");
     }
     HubSpotAccount a = host.service(service, HubSpotAccount.class);
     if (a == null) {
-      throw new NodeError("There is no HubSpot account service named '" + service + "'");
+      throw new Unusable("There is no HubSpot account service named '" + service + "'");
     }
     return a;
   }
@@ -132,11 +132,11 @@ final class HubSpotApi implements AutoCloseable {
       throws NodeError {
     String token = a.token() == null ? "" : a.token().strip();
     if (token.isEmpty()) {
-      throw new NodeError("The HubSpot account service '" + service + "' has no private app access token");
+      throw new Unusable("The HubSpot account service '" + service + "' has no private app access token");
     }
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
-      throw new NodeError(
+      throw new Unusable(
           "The access token of the HubSpot account service '"
               + service
               + "' has a space or a control character in it: paste the token alone");
@@ -145,7 +145,7 @@ final class HubSpotApi implements AutoCloseable {
     try {
       kit = KitHttp.of(host, a.server());
     } catch (IllegalArgumentException e) {
-      throw new NodeError("The API server of the HubSpot account service '" + service + "': " + e.getMessage());
+      throw new Unusable("The API server of the HubSpot account service '" + service + "': " + e.getMessage());
     }
     kit.service(SERVICE)
         .secretHeader("Authorization", "Bearer " + token)
