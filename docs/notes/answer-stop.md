@@ -2,9 +2,11 @@
 
 HubSpot answers are read up to 60 MB; a larger one is refused in words.
 
-Measured on a server with a 512 MB heap, one answer that is a single long text:
+Measured on a 512 MB server, with the Airtable plugin, one answer that is a single long text:
 
-- up to 75 MB was delivered, 3 of 3 times;
+- up to 75 MB was delivered, 3 of 3 runs;
 - 95 MB ended the server.
+
+With the HubSpot plugin, 60 MB was delivered, 3 of 3 runs.
 
 60 MB leaves room for other work on the server.
