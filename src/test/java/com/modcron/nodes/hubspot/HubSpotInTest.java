@@ -403,7 +403,7 @@ class HubSpotInTest {
       assertThat(String.join("\n", h.log()))
           .contains("HubSpot answered 400 (VALIDATION_ERROR)")
           .contains("badtime")
-          .doesNotContain("Polling has stopped");
+          .doesNotContain("before the trigger stops polling");
     }
   }
 
@@ -419,7 +419,7 @@ class HubSpotInTest {
         poll(h);
       }
       assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("403");
-      assertThat(String.join("\n", h.log())).doesNotContain("Polling has stopped");
+      assertThat(String.join("\n", h.log())).doesNotContain("before the trigger stops polling");
       hub.denied.clear();
       for (int i = 0; i < 8 && h.alarm() != null; i++) {
         Rounds.advance(h, Duration.ofMinutes(20));
@@ -430,15 +430,44 @@ class HubSpotInTest {
   }
 
   @Test
-  void aRefusedTokenIsTriedFiveTimesAndNoMore() {
+  void aRefusedTokenIsTriedFiveTimesOverTheSpanAndNoMoreUntilItIsPutRight() {
     add("a");
     String wrong = "pat-na1-WRONGWRONG-ffffffff-eeee-dddd-cccc-bbbbbbbbbbbb";
-    try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts")).service("acct", new HubSpotAccount(wrong, hub.base())))) {
-      for (int i = 0; i < 12; i++) {
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts", "start", "every record first")).service("acct", new HubSpotAccount(wrong, hub.base()));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 16; i++) {
         poll(h);
       }
-      assertThat(hub.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // no sign-in after the fifth
-      assertThat(h.alarm().text()).contains("Polling has stopped").contains("401");
+      assertThat(hub.seen).hasSizeLessThan(PollingTrigger.GIVE_UP_AFTER); // the tries are spread
+      for (int i = 0; i < 24; i++) {
+        poll(h);
+      }
+      assertThat(hub.seen).hasSize(PollingTrigger.GIVE_UP_AFTER);
+      for (int i = 0; i < 30; i++) {
+        poll(h);
+      }
+      assertThat(hub.seen).hasSize(PollingTrigger.GIVE_UP_AFTER); // the same token is not sent again
+      assertThat(h.alarm().text()).contains("refused the sign-in 5 times").contains("goes on by itself").contains("401");
+      account.service("acct", new HubSpotAccount(FakeHubSpot.TOKEN, hub.base())); // secrets are read live
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
+    }
+  }
+
+  @Test
+  void aTokenPutRightBetweenTwoTriesIsUsedAtTheNextTick() {
+    add("a");
+    NodeHarness.Builder account = NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts", "start", "every record first")).service("acct", new HubSpotAccount("pat-na1-WRONGWRONG-ffffffff-eeee-dddd-cccc-bbbbbbbbbbbb", hub.base()));
+    try (NodeHarness h = Rounds.started(account)) {
+      for (int i = 0; i < 4; i++) {
+        poll(h);
+      }
+      assertThat(hub.seen).hasSize(2);
+      account.service("acct", new HubSpotAccount(FakeHubSpot.TOKEN, hub.base()));
+      poll(h);
+      assertThat(h.alarm()).isNull();
+      assertThat(names(h)).containsExactly("a");
     }
   }
 

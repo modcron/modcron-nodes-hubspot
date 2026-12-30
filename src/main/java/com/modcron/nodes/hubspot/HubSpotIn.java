@@ -210,6 +210,17 @@ public class HubSpotIn extends PollingTrigger<HubSpotIn.Config> {
     return t != null ? t : Place.parse(rec.path("updatedAt"));
   }
 
+  // what the next poll signs in with: current() makes a new client when these settings differ
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws Exception {
+    return HubSpotApi.settings(host, host.config().account());
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "private app access token";
+  }
+
   @Override
   protected Trouble trouble(Throwable e) {
     return e instanceof Unusable ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
