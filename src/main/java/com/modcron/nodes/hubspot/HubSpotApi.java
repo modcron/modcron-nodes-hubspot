@@ -143,9 +143,9 @@ final class HubSpotApi implements AutoCloseable {
     if (token.chars().anyMatch(c -> c <= ' ' || c == 127)) {
       // never the token itself, nor a part of it
       throw new Unusable(
-          "The access token of the HubSpot account service '"
+          "Paste the token alone: the token of service '"
               + service
-              + "' has a space or a control character in it: paste the token alone");
+              + "' has a space or a control character in it");
     }
     KitHttp.Builder kit;
     try {
