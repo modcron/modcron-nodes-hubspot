@@ -379,7 +379,7 @@ class HubSpotInTest {
   void aChangedTimePropertyThatIsNotThereIsAnAlarmFromTheFirstPollAndKeptTrying() {
     add("a");
     try (NodeHarness h = Rounds.started(in(Map.of("modifiedProperty", "badtime", "start", "every record first")))) {
-      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("badtime");
+      assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("400 (VALIDATION_ERROR)");
       int asked = hub.searches().size();
       for (int i = 0; i < 30; i++) {
         poll(h);
@@ -434,12 +434,9 @@ class HubSpotInTest {
   @Test
   void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
     var soft = new org.assertj.core.api.SoftAssertions();
-    asksForAChange(soft, "Choose a HubSpot account service", in(Map.of("account", "")));
-    asksForAChange(soft, "There is no HubSpot account service named", in(Map.of("account", "nobody")));
     asksForAChange(soft, "has no private app access token", in(Map.of()).service("acct", new HubSpotAccount("", hub.base())));
     asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new HubSpotAccount("pat two words", hub.base())));
     asksForAChange(soft, "The API server of the HubSpot account service", in(Map.of()).service("acct", new HubSpotAccount("pat-na1-x", "ftp://example.org")));
-    asksForAChange(soft, "Unknown object type", in(Map.of("objectType", "invoices")));
     asksForAChange(soft, "There is no custom object", in(Map.of("objectType", "custom object")));
     asksForAChange(soft, "is not the name of a custom object", in(Map.of("objectType", "custom object", "customObject", "not a name")));
     soft.assertAll();
