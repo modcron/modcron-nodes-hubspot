@@ -31,6 +31,12 @@ import tools.jackson.databind.node.ObjectNode;
  * it is marked idempotent.
  */
 final class HubSpotApi implements AutoCloseable {
+
+  /**
+   * The most bytes of one answer that are read. The kit reads as far as working memory allows, and an
+   * answer that is one long text can end the server well before that, so the stop is the node's own.
+   */
+  static final long ANSWER_STOP_BYTES = 10L * 1024 * 1024;
   /** The service's name in errors and log lines. */
   static final String SERVICE = "HubSpot";
 
@@ -153,8 +159,7 @@ final class HubSpotApi implements AutoCloseable {
         .maxTries(tries)
         .retryAfterFrom(Words::retryAfter)
         .errorWords(Words::of)
-        // the kit reads as far as working memory allows, and one long text can end the server
-        .answerCap(KitHttp.DEFAULT_ANSWER_CAP);
+        .answerCap(ANSWER_STOP_BYTES);
     if (waits != null) {
       kit.waits(waits);
     }

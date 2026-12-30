@@ -376,14 +376,14 @@ class HubSpotInTest {
   // ---------------------------------------------------------------- trouble, in words
 
   @Test
-  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
+  void anAnswerOverTheStopIsRefusedInWords() throws Exception {
     var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
-    server.createContext("/", x -> elevenMegabytes(x, "{\"total\":1,\"results\":[{\"id\":\"1\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"properties\":{\"lastmodifieddate\":\"2026-01-01T00:00:00.000Z\",\"firstname\":\"", "\"}}]}"));
+    server.createContext("/", x -> overTheStop(x, "{\"total\":1,\"results\":[{\"id\":\"1\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"properties\":{\"lastmodifieddate\":\"2026-01-01T00:00:00.000Z\",\"firstname\":\"", "\"}}]}"));
     server.start();
     try {
       var account = new HubSpotAccount(FakeHubSpot.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
       try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts", "start", "every record first")).service("acct", account))) {
-        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("The answer from HubSpot is larger than 10 MB");
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("The answer from HubSpot is larger than " + (HubSpotApi.ANSWER_STOP_BYTES >> 20) + " MB");
       }
     } finally {
       server.stop(0);
@@ -591,15 +591,15 @@ class HubSpotInTest {
     }
   }
 
-  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
-  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+  /** A well-formed answer one MB over the stop, whose length is not said, so only counting it can refuse it. */
+  private static void overTheStop(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
     x.getResponseHeaders().add("Content-Type", "application/json");
     x.sendResponseHeaders(200, 0);
     try (var out = x.getResponseBody()) {
       out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
       byte[] text = new byte[1 << 20];
       java.util.Arrays.fill(text, (byte) 'x');
-      for (int i = 0; i < 11; i++) {
+      for (int i = 0; i <= HubSpotApi.ANSWER_STOP_BYTES >> 20; i++) {
         out.write(text);
       }
       out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));
