@@ -38,7 +38,7 @@ Under Services create a **HubSpot account** service and pick it in each node's *
 
 | Field | Meaning |
 |---|---|
-| Private app access token | `pat-…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset. |
+| Private app access token | `pat-…`. A secret field: kept in the server's encrypted secrets file, never shown again, never in a log line, an error, an alarm or a Modcron message. A new token is used from the next poll or Modcron message on, with no reset (a trigger that has stopped after 5 refused sign-ins needs a reset). |
 | API server | `https://api.hubapi.com` unless something stands in front of it |
 
 Each processing node checks the token with HubSpot's account details when it starts; a token HubSpot refuses (401) raises the node's alarm.
@@ -70,7 +70,7 @@ One Modcron message per record that is **new or changed**, found by polling (Hub
 - **Cost of a burst.** Each poll re-reads the last 30 s of changes before the news. HubSpot allows an account 5 searches a second; the nodes of a server keep to it.
 - A record that changed several times between two polls is sent once, as it is then. One made and changed between two polls is `created`. An archived record is not found by a search, so HubSpot In does not send deletions.
 - If the object type or the changed-time property is changed, the node reads as on a first run.
-- A trigger has no error output: when HubSpot cannot be reached or throttles, the node's alarm is raised and it tries again with a growing wait; a refused token or a missing scope (401, 403), or a request HubSpot keeps refusing (a wrong property name, say), fails the trigger after 5 polls in a row, with HubSpot's words in the node log.
+- A trigger has no error output, so it says what is wrong in the node's alarm. While HubSpot cannot be reached or answers "not now", it keeps trying: at most a minute after the last try, or at most 15 minutes for "not now". When HubSpot refuses what the node asks for (403, 404, a wrong property name, say) or a setting cannot be used, it keeps trying at most every 5 minutes until that is put right. A longer interval of the node wins over these times. Only a refused token (401) makes it give up: after 5 refused sign-ins it stops polling, with its alarm raised, because trying again can do harm. The node still shows as Enabled then: Enabled with this alarm means stopped. Put the token right, then reset the node. A deploy that changes the node, an enable, a server restart or an update of the plugin starts it again too: while the token is still refused, each costs 5 more tries. Triggered by hand, it looks at once.
 
 ## HubSpot Get
 
