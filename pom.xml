@@ -5,7 +5,7 @@
   <groupId>com.modcron</groupId>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-hubspot</artifactId>
-  <version>0.1.3-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Modcron HubSpot nodes</name>
   <description>HubSpot nodes for Modcron: HubSpot In (new and changed CRM records) and HubSpot Get, Search, Create, Update, Delete and Associate (contacts, companies, deals, tickets and custom objects).</description>
   <url>https://github.com/modcron/modcron-nodes-hubspot</url>
@@ -231,6 +231,7 @@
               <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
               <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
               <Modcron-Plugin-Repository>modcron/modcron-nodes-hubspot</Modcron-Plugin-Repository>
+              <Modcron-Kit>9c0c1a840aaa19de5e2975f31869c77edd9be013</Modcron-Kit>
             </manifestEntries>
           </archive>
         </configuration>
