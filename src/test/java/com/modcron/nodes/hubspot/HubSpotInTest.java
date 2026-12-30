@@ -479,7 +479,7 @@ class HubSpotInTest {
   void whatCannotBeUsedAsItIsSetAsksForAnOperatorsChange() {
     var soft = new org.assertj.core.api.SoftAssertions();
     asksForAChange(soft, "has no private app access token", in(Map.of()).service("acct", new HubSpotAccount("", hub.base())));
-    asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new HubSpotAccount("pat two words", hub.base())));
+    asksForAChange(soft, "Paste the token alone: the token of the service 'acct' has a space or a control character", in(Map.of()).service("acct", new HubSpotAccount("pat two words", hub.base())));
     asksForAChange(soft, "The API server of the HubSpot account service", in(Map.of()).service("acct", new HubSpotAccount("pat-na1-x", "ftp://example.org")));
     soft.assertAll();
   }
