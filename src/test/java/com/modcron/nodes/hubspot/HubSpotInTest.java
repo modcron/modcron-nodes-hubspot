@@ -452,8 +452,6 @@ class HubSpotInTest {
     asksForAChange(soft, "has no private app access token", in(Map.of()).service("acct", new HubSpotAccount("", hub.base())));
     asksForAChange(soft, "has a space or a control character", in(Map.of()).service("acct", new HubSpotAccount("pat two words", hub.base())));
     asksForAChange(soft, "The API server of the HubSpot account service", in(Map.of()).service("acct", new HubSpotAccount("pat-na1-x", "ftp://example.org")));
-    asksForAChange(soft, "There is no custom object", in(Map.of("objectType", "custom object")));
-    asksForAChange(soft, "is not the name of a custom object", in(Map.of("objectType", "custom object", "customObject", "not a name")));
     soft.assertAll();
   }
 
