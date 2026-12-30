@@ -376,6 +376,21 @@ class HubSpotInTest {
   // ---------------------------------------------------------------- trouble, in words
 
   @Test
+  void anAnswerOverTenMegabytesIsRefusedInWords() throws Exception {
+    var server = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0), 0);
+    server.createContext("/", x -> elevenMegabytes(x, "{\"total\":1,\"results\":[{\"id\":\"1\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"updatedAt\":\"2026-01-01T00:00:00.000Z\",\"properties\":{\"lastmodifieddate\":\"2026-01-01T00:00:00.000Z\",\"firstname\":\"", "\"}}]}"));
+    server.start();
+    try {
+      var account = new HubSpotAccount(FakeHubSpot.TOKEN, "http://127.0.0.1:" + server.getAddress().getPort());
+      try (NodeHarness h = Rounds.started(NodeHarness.of(Rig.TestIn.class).config(Map.of("account", "acct", "objectType", "contacts", "start", "every record first")).service("acct", account))) {
+        assertThat(h.awaitAlarm().text()).contains("needs a change by an operator").contains("The answer from HubSpot is larger than 10 MB");
+      }
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
   void aChangedTimePropertyThatIsNotThereIsAnAlarmFromTheFirstPollAndKeptTrying() {
     add("a");
     try (NodeHarness h = Rounds.started(in(Map.of("modifiedProperty", "badtime", "start", "every record first")))) {
@@ -573,6 +588,23 @@ class HubSpotInTest {
       assertThat(h.received("out")).hasSize(250);
       assertThat(hub.mostSearchesInASecond()).isLessThanOrEqualTo(5);
       assertThat(hub.searches().size()).isGreaterThanOrEqualTo(3);
+    }
+  }
+
+  /** A well-formed answer of 11 MB whose length is not said, so only counting it can refuse it. */
+  private static void elevenMegabytes(com.sun.net.httpserver.HttpExchange x, String head, String tail) throws java.io.IOException {
+    x.getResponseHeaders().add("Content-Type", "application/json");
+    x.sendResponseHeaders(200, 0);
+    try (var out = x.getResponseBody()) {
+      out.write(head.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+      byte[] text = new byte[1 << 20];
+      java.util.Arrays.fill(text, (byte) 'x');
+      for (int i = 0; i < 11; i++) {
+        out.write(text);
+      }
+      out.write(tail.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    } catch (java.io.IOException gone) {
+      // the client stopped reading
     }
   }
 }

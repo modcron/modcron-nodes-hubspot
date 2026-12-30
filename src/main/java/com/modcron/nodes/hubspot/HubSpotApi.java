@@ -152,7 +152,9 @@ final class HubSpotApi implements AutoCloseable {
         .secret(token)
         .maxTries(tries)
         .retryAfterFrom(Words::retryAfter)
-        .errorWords(Words::of);
+        .errorWords(Words::of)
+        // the kit reads as far as working memory allows, and one long text can end the server
+        .answerCap(KitHttp.DEFAULT_ANSWER_CAP);
     if (waits != null) {
       kit.waits(waits);
     }
