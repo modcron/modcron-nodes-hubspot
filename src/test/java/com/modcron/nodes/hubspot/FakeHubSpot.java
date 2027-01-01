@@ -186,7 +186,7 @@ final class FakeHubSpot implements AutoCloseable {
     server.stop(0);
   }
 
-  // ---------------------------------------------------------------- building the data
+  // building the data
 
   synchronized void at(String instant) {
     clock = Instant.parse(instant);
@@ -272,7 +272,7 @@ final class FakeHubSpot implements AutoCloseable {
     return most;
   }
 
-  // ---------------------------------------------------------------- the server
+  // the server
 
   private void serve(HttpExchange x) throws IOException {
     byte[] body = x.getRequestBody().readAllBytes();
@@ -377,7 +377,7 @@ final class FakeHubSpot implements AutoCloseable {
     return Set.of("contacts", "companies", "deals", "tickets", "p_pets", "2-12345678").contains(type);
   }
 
-  // ---------------------------------------------------------------- records
+  // records
 
   static final List<String> DEFAULT_CONTACT = List.of("createdate", "email", "firstname", "lastmodifieddate", "lastname", "hs_object_id");
   static final List<String> DEFAULT_OTHER = List.of("hs_createdate", "hs_lastmodifieddate", "hs_object_id", "name");
@@ -506,7 +506,7 @@ final class FakeHubSpot implements AutoCloseable {
     return Reply.empty(204);
   }
 
-  // ---------------------------------------------------------------- batches
+  // batches
 
   private Reply batch(String type, String what, Seen s) {
     JsonNode inputs = s.json().path("inputs");
@@ -579,7 +579,7 @@ final class FakeHubSpot implements AutoCloseable {
     return Reply.json(errors.isEmpty() ? 201 : 207, o);
   }
 
-  // ---------------------------------------------------------------- associations
+  // associations
 
   private Reply associate(String[] p, Seen s) {
     // /crm/v4/objects/{from}/{id}/associations/[default/]{to}/{toId}
@@ -597,7 +597,7 @@ final class FakeHubSpot implements AutoCloseable {
     return Reply.json(200, o);
   }
 
-  // ---------------------------------------------------------------- search
+  // search
 
   private Reply search(String type, Seen s) {
     if (enforceRate) {

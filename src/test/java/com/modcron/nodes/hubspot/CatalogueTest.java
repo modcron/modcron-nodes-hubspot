@@ -139,7 +139,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   @Test
   void theDraftCheckRefusesWhatCannotWork() {

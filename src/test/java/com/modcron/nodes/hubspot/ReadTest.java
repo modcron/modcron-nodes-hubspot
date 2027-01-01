@@ -51,7 +51,7 @@ class ReadTest {
     return Rig.node(HubSpotSearch.class, hub, config).start();
   }
 
-  // ---------------------------------------------------------------- get
+  // get
 
   @Test
   void getByIdGivesTheRecordAsHubSpotGivesIt() {
@@ -119,7 +119,7 @@ class ReadTest {
     }
   }
 
-  // ---------------------------------------------------------------- search
+  // search
 
   @Test
   void searchFollowsThePagesUpToTheLargestRecordCount() {

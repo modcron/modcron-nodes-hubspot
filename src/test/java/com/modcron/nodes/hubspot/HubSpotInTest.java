@@ -59,7 +59,7 @@ class HubSpotInTest {
     Rounds.advance(h, EVERY);
   }
 
-  // ---------------------------------------------------------------- what it sends
+  // what it sends
 
   @Test
   void itSendsNothingThatIsAlreadyThereThenWhatIsNewAndWhatChanged() {
@@ -209,7 +209,7 @@ class HubSpotInTest {
     }
   }
 
-  // ---------------------------------------------------------------- no repeat, no loss
+  // no repeat, no loss
 
   @Test
   void aRestartLosesAndRepeatsNothing() {
@@ -373,7 +373,7 @@ class HubSpotInTest {
     }
   }
 
-  // ---------------------------------------------------------------- trouble, in words
+  // trouble, in words
 
   @Test
   void anAnswerOverTheStopIsRefusedInWords() throws Exception {

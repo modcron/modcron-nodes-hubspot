@@ -56,7 +56,7 @@ class WriteTest {
     return hub.requests(method).stream().filter(s -> s.path().startsWith("/crm")).toList();
   }
 
-  // ---------------------------------------------------------------- create
+  // create
 
   @Test
   void createOneRecordGivesTheRecord() {
@@ -243,7 +243,7 @@ class WriteTest {
     }
   }
 
-  // ---------------------------------------------------------------- update
+  // update
 
   @Test
   void updateOneRecordChangesOnlyTheGivenProperties() {
@@ -341,7 +341,7 @@ class WriteTest {
     }
   }
 
-  // ---------------------------------------------------------------- delete (archive)
+  // delete (archive)
 
   @Test
   void deleteOneRecordArchivesItThroughABatchSoItIsNeverSentAgain() {
@@ -417,7 +417,7 @@ class WriteTest {
     }
   }
 
-  // ---------------------------------------------------------------- the account
+  // the account
 
   @Test
   void theClientIsKeptWhileTheServiceIsTheSameAndMadeAgainWhenTheTokenChanges() {
@@ -431,7 +431,7 @@ class WriteTest {
     }
   }
 
-  // ---------------------------------------------------------------- associate
+  // associate
 
   NodeHarness associate(Map<String, Object> c) {
     return Rig.node(HubSpotAssociate.class, hub, c).start();

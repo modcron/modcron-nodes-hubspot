@@ -177,7 +177,7 @@ final class HubSpotApi implements AutoCloseable {
     return http.scrub(text);
   }
 
-  // ---------------------------------------------------------------- addresses
+  // addresses
 
   /** Percent-encodes a text for a path segment or a query part. */
   static String enc(String s) {
@@ -199,14 +199,14 @@ final class HubSpotApi implements AutoCloseable {
     return r;
   }
 
-  // ---------------------------------------------------------------- the account
+  // the account
 
   /** The account's details: a read that needs no CRM scope (it tells a good token from a bad one). */
   JsonNode details() throws NodeError {
     return call(KitRequest.get("/account-info/v3/details"), null);
   }
 
-  // ---------------------------------------------------------------- reading
+  // reading
 
   /**
    * One record, by its id or, with {@code idProperty}, by the value of a unique property (an
@@ -256,7 +256,7 @@ final class HubSpotApi implements AutoCloseable {
     return call(r, doing);
   }
 
-  // ---------------------------------------------------------------- writing
+  // writing
 
   /** Creates one record (a POST, never repeated once it may have been received). */
   JsonNode create(String type, ObjectNode body) throws NodeError {
