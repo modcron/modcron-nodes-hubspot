@@ -11,7 +11,7 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest server:
+ * The cap test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small server:
  * two searches at once, in a real engine with working memory sized as a server sizes it ({@link
  * SmallServer}), against a stand-in that makes its pages as they are asked for. By default each is
  * an object type of just under the node's cap ({@link HubSpotSearch#RESULT_CHARS} of text): more
